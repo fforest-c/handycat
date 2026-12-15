@@ -2,9 +2,10 @@ const $=s=>document.querySelector(s), canvas=$('#scene'),ctx=canvas.getContext('
 const reference=document.createElement('img');reference.src='cheese-reference.jpg';reference.alt='과슈로 그린 동그란 치즈 고양이';reference.className='reference';canvas.before(reference);canvas.hidden=true;
 const coats=[['고등어','#9b9a84','#656c5f','#ddd9c5','차분한 줄무늬 친구'],['올블랙','#363936','#262c29','#454a40','밤을 닮은 작은 친구'],['삼색이','#eee4cb','#b5723a','#f8efd9','세 가지 색의 다정함'],['치즈','#e4a044','#b96f32','#f3e4c3','따뜻한 햇살 한 조각'],['샴','#d8c9a9','#625447','#ebe1c8','크림빛의 느긋한 친구'],['카오스','#3e3a33','#b4783c','#605343','제멋대로 사랑스러운 무늬']];
 let state='intro',name='',coat=3,entered=0,count=0,last=0,hit=0,target={x:470,y:654},bubbles=[],keysVisible=true,mouseX=0,mouseY=0,clickTime=0,demoTimer=null,loadTimer=null;
-const atlas=new Image();atlas.src='cat-atlas.png'; const siamAtlas=new Image();siamAtlas.src='cat-siam-atlas.png';
-let paintedCoats=[],lastActivity=performance.now(),lastMouse=-Infinity,lastPointer=null,idleUntil=0,idleKind='',idleMinute=0,previousIdle='',pawPositions=[{x:350,y:643},{x:535,y:643}],frameTime=0;
-atlas.onload=()=>{paintedCoats=[]};
+const coatFiles=['cat-tabby-atlas.png','cat-black-atlas.png','cat-calico-atlas.png','cat-atlas.png','cat-siam-atlas.png','cat-tortie-atlas.png'];
+const coatSprites=new Map();
+function getCoatSprite(i){if(!coatSprites.has(i)){const image=new Image();image.src=coatFiles[i];coatSprites.set(i,image)}return coatSprites.get(i)}
+let lastActivity=performance.now(),lastMouse=-Infinity,lastPointer=null,idleUntil=0,idleKind='',idleMinute=0,previousIdle='',pawPositions=[{x:350,y:643},{x:535,y:643}],frameTime=0;
 function activity(t,kind='key'){lastActivity=t;idleKind='';idleUntil=0;idleMinute=0;if(kind==='mouse')lastMouse=t}
 function resolveMotion(t){
   const elapsed=t-entered,quiet=Math.max(0,t-lastActivity),sleeping=state==='play'&&quiet>=300000;
@@ -25,7 +26,7 @@ function choose(){clearInterval(demoTimer);show('choose');bubbles=[];count=0}
 $('#next').onclick=()=>{name=$('#name').value.trim();choose()};$('#name').onkeydown=e=>{if(e.key==='Enter')$('#next').click()};$('#skip').onclick=()=>{name='';$('#name').value='';choose()};$('#back').onclick=()=>show('intro');$('#reset').onclick=()=>{clearInterval(loadTimer);clearInterval(demoTimer);name='';$('#name').value='';count=0;bubbles=[];show('intro')};$('#change').onclick=choose;
 coats.forEach((c,i)=>{let b=document.createElement('button');b.innerHTML='<span class="swatch"></span>'+c[0];b.querySelector('span').style.background=i===2?'conic-gradient(#eee4cb 0 35%,#b5723a 35% 65%,#3e3a33 65% 85%,#eee4cb 85%)':i===5?'conic-gradient(#3e3a33,#b4783c,#3e3a33)':c[1];b.onclick=()=>loadCat(i);$('#patterns').append(b)});
 function objectParticle(n){const cp=n.charCodeAt(n.length-1);return (cp>=0xac00&&cp<=0xd7a3)?((cp-0xac00)%28?'을':'를'):'을'}
-function loadCat(i){coat=i;show('loading');$('#loadtext').textContent=name?name+objectParticle(name)+' 불러올게요!':'고양이를 불러올게요!';$('#coatlabel').textContent=coats[coat][0]+' · '+coats[coat][4];let start=performance.now();loadTimer=setInterval(()=>{let p=Math.min(1,(performance.now()-start)/2700);$('#progress').style.width=p*100+'%';$('#yarn').style.left='calc('+p*100+'% - 20px)';$('#yarn').style.transform='rotate('+p*850+'deg)';$('#percent').textContent=Math.round(p*100)+'%';$('.track').setAttribute('aria-valuenow',Math.round(p*100));if(p===1){clearInterval(loadTimer);entered=performance.now();activity(entered);last=0;count=0;lastMouse=-Infinity;pawPositions=[{x:350,y:643},{x:535,y:643}];show('play');$('#greeting').textContent=name?name+'의 작은 작업실.':'우리의 작은 작업실.';$('#artnote').textContent='HELLO, LITTLE FRIEND.'}},25)}
+function loadCat(i){coat=i;getCoatSprite(i);show('loading');$('#loadtext').textContent=name?name+objectParticle(name)+' 불러올게요!':'고양이를 불러올게요!';$('#coatlabel').textContent=coats[coat][0]+' · '+coats[coat][4];let start=performance.now();loadTimer=setInterval(()=>{let p=Math.min(1,(performance.now()-start)/2700);$('#progress').style.width=p*100+'%';$('#yarn').style.left='calc('+p*100+'% - 20px)';$('#yarn').style.transform='rotate('+p*850+'deg)';$('#percent').textContent=Math.round(p*100)+'%';$('.track').setAttribute('aria-valuenow',Math.round(p*100));if(p===1){clearInterval(loadTimer);entered=performance.now();activity(entered);last=0;count=0;lastMouse=-Infinity;pawPositions=[{x:350,y:643},{x:535,y:643}];show('play');$('#greeting').textContent=name?name+'의 작은 작업실.':'우리의 작은 작업실.';$('#artnote').textContent='HELLO, LITTLE FRIEND.'}},25)}
 function press(k){if(state!=='play'||performance.now()-entered<2200)return;const now=performance.now();count=now-last<500?count+1:1;last=now;hit=now;activity(now);target=keyPositions[k.toUpperCase()]||{x:440,y:735};if(keysVisible)bubbles.push({k:k===' '?'SPACE':k.toUpperCase(),t:now,x:340+Math.random()*220});bubbles=bubbles.slice(-7)}
 window.addEventListener('keydown',e=>{if(state!=='play'||e.ctrlKey||e.metaKey||e.altKey||['Shift','Control','Alt','Meta','Tab','Escape'].includes(e.key)||e.target.closest('button,input'))return;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();press(e.key)});
 window.addEventListener('pointermove',e=>{const changed=!lastPointer||Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>1;lastPointer={x:e.clientX,y:e.clientY};mouseX=(e.clientX/window.innerWidth-.5)*22;mouseY=(e.clientY/window.innerHeight-.5)*18;if(changed&&state==='play')activity(performance.now(),'mouse')});
@@ -35,31 +36,13 @@ window.addEventListener('keydown',()=>{if(state==='play')activity(performance.no
 $('#toggle').onclick=()=>{keysVisible=!keysVisible;$('#toggle').textContent='키 표시 '+(keysVisible?'켜짐':'꺼짐');$('#toggle').setAttribute('aria-pressed',keysVisible);bubbles=[]};$('#demo').onclick=()=>{clearInterval(demoTimer);let n=0;demoTimer=setInterval(()=>{press('CATWORK'[n++%7]);if(n>=34)clearInterval(demoTimer)},95);$('#demo').blur()};
 function equipment(t){ctx.save();const ease=Math.min(1,Math.max(0,(t-entered)/650));ctx.translate(0,state==='play'?(1-ease)*240:0);paint('M180 603 Q440 587 667 607 L705 768 Q450 787 158 765 Z','#41473b');paint('M184 601 Q440 588 665 605 L689 745 Q442 760 174 743 Z','#565c4c');rows.forEach((r,i)=>[...r].forEach((k,j)=>{let p=keyPositions[k];round(p.x-18,p.y-17,36,27,6,t-hit<150&&target.x===p.x?'#d3a15f':'#f1e9d5');ctx.fillStyle='#99987f';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(k,p.x,p.y+1)}));round(266,734,262,22,5,'#e8dfc9');ellipse(761+mouseX,690+mouseY,40,58,'#d6cbb2');ellipse(758+mouseX,683+mouseY,37,53,t-clickTime<160?'#c7b28f':'#f0e6d0');round(754+mouseX,646+mouseY,7,18,3,'#ad8959');ctx.restore()}
 // Painted sprite parts preserve the approved gouache texture. Two shoulders own two forepaws.
-function coatImage(){ if(coat===4)return siamAtlas.complete&&siamAtlas.naturalWidth?siamAtlas:null;
-  if(!atlas.complete||!atlas.naturalWidth)return null;
-  if(coat===3)return atlas;
-  if(paintedCoats[coat])return paintedCoats[coat];
-  const layer=document.createElement('canvas');layer.width=atlas.naturalWidth;layer.height=atlas.naturalHeight;
-  const cx=layer.getContext('2d');cx.drawImage(atlas,0,0);const pixels=cx.getImageData(0,0,layer.width,layer.height),d=pixels.data;
-  const base=coats[coat][1],mark=coats[coat][2],rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),a=rgb(base),b=rgb(mark);
-  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],g=d[i+1],bl=d[i+2],x=(i/4)%layer.width,y=Math.floor(i/4/layer.width);const orange=r>g*1.18&&g>bl*1.25;const cream=r>180&&g>165&&bl>135&&r-g<55;
-    if(!orange&&!(coat===1&&cream))continue;
-    // Keep the pink ear and nose paint, and all olive eye pigment.
-    if(r>g*1.25&&bl>g*.60&&r-bl>20)continue;
-    if(y<640&&(Math.hypot((x-495)/63,(y-407)/68)<1||Math.hypot((x-730)/64,(y-430)/68)<1))continue;
-    let col=a;
-    if(coat===2||coat===5){const patch=Math.sin(x*.007+y*.002)+Math.cos(y*.009-x*.003);col=patch>.35?b:coat===2?[235,225,201]:a;if(coat===2&&x>760&&y<530)col=[62,60,52]}
-    if(coat===4){const isHead=y<640;const point=isHead&&(Math.hypot((x-630)/300,(y-420)/180)<1||y<200)||(!isHead&&x>640);col=point?b:a}
-    let texture=(r*.30+g*.59+bl*.11)/160;texture=Math.min(1.3,Math.max(.50,texture));
-    for(let c=0;c<3;c++)d[i+c]=Math.min(255,col[c]*texture);
-  }
-  cx.putImageData(pixels,0,0);paintedCoats[coat]=layer;return layer;
-}
-function texturedShape(path,color,source,cream=false){
-  paint(path,color);if(!source)return;ctx.save();ctx.clip(new Path2D(path));
-  ctx.globalAlpha=.85;
-  // Sample the actual torso brushwork rather than laying uniform noise over a flat fill.
-  ctx.drawImage(source,cream?(coat===4?870:240):65,cream?(coat===4?850:735):800,cream?(coat===4?100:160):100,180,250,390,520,340);ctx.restore();
+function coatImage(){const image=getCoatSprite(coat);return image.complete&&image.naturalWidth?image:null}
+function texturedShape(path,color,source,part,side,bounds){
+  paint(path,color);if(!source)return;
+  ctx.save();ctx.clip(new Path2D(path));
+  // Use this coat's painted shoulder and hind-paw pigment, attached to the moving limb.
+  const crop=part==='toe'?(side?[447,1135,86,72]:[104,1135,86,72]):(side?[470,835,65,155]:[140,835,65,155]);
+  ctx.drawImage(source,...crop,...bounds);ctx.restore();
 }
 function poseTransform(t,m){
   const p=m.leap,fly=p<1,eased=1-Math.pow(1-p,2);
@@ -75,7 +58,7 @@ function paintedHead(t,m,img){
   ctx.drawImage(img,230,0,790,640,205,55,480,389);
   if(m.steam){ctx.save();ctx.globalAlpha=.23;ellipse(319,345,35,19,'#d17663');ellipse(570,353,35,19,'#d17663');ctx.globalAlpha=.10;ellipse(316,347,43,24,'#dc917b');ellipse(573,355,43,24,'#dc917b');ctx.restore()}
   const blink=m.sleeping||m.idle==='groom'||t%5300<130;
-  if(blink){for(const [x,y]of [[365,307],[507,320]]){ctx.save();ctx.beginPath();ctx.ellipse(x,y,35,43,0,0,Math.PI*2);ctx.clip();ctx.drawImage(img,coat===4?580:545,coat===4?355:250,coat===4?45:90,coat===4?45:90,x-36,y-45,72,90);ctx.restore();ctx.strokeStyle=coat===1?'#aaa78a':'#8e704c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-16,y+10);ctx.quadraticCurveTo(x,y+21,x+16,y+10);ctx.stroke()}}
+  if(blink){for(const [x,y,side]of [[365,307,0],[507,320,1]]){ctx.save();ctx.beginPath();ctx.ellipse(x,y,35,43,0,0,Math.PI*2);ctx.clip();const lid=coat===4?[580,355,45,45]:side?[800,305,45,45]:[405,290,45,45];ctx.drawImage(img,...lid,x-36,y-45,72,90);ctx.restore();ctx.strokeStyle=coat===1?'#aaa78a':'#8e704c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-16,y+10);ctx.quadraticCurveTo(x,y+21,x+16,y+10);ctx.stroke()}}
   ctx.restore();
 }
 function catBase(t,m,img){
@@ -101,9 +84,9 @@ function frontPaws(t,m,img){
     const p=pawPositions[side];p.x+=(wanted[side].x-p.x)*smooth;p.y+=(wanted[side].y-p.y)*smooth;
     const sx=side?550:338,sy=484,x=p.x,y=p.y;
     const path=`M${sx-20} ${sy} C${sx-37} ${sy+38} ${x-35} ${y-57} ${x-31} ${y-13} Q${x-34} ${y+25} ${x} ${y+27} Q${x+34} ${y+26} ${x+31} ${y-12} C${x+28} ${y-63} ${sx+32} ${sy+42} ${sx+22} ${sy+1} Z`;
-    texturedShape(path,coats[coat][1],img);
+    texturedShape(path,coats[coat][1],img,'arm',side,[Math.min(sx,x)-40,Math.min(sy,y)-25,Math.abs(x-sx)+80,Math.abs(y-sy)+65]);
     const toe=`M${x-29} ${y-5} Q${x-33} ${y+23} ${x} ${y+27} Q${x+34} ${y+23} ${x+29} ${y-5} Q${x+11} ${y-23} ${x-10} ${y-18} Q${x-22} ${y-15} ${x-29} ${y-5}Z`;
-    texturedShape(toe,coats[coat][coat===4?2:3],img,true);
+    texturedShape(toe,coats[coat][coat===4?2:3],img,'toe',side,[x-34,y-23,68,54]);
     ctx.strokeStyle=coat===1?'#666d60':'#bdad8e';ctx.globalAlpha=.6;ctx.lineWidth=2;for(const dx of [-8,6]){ctx.beginPath();ctx.moveTo(x+dx,y+11);ctx.quadraticCurveTo(x+dx+3,y+19,x+dx,y+24);ctx.stroke()}ctx.globalAlpha=1;
     if(m.idle==='groom'&&side===0){ctx.save();ctx.globalAlpha=.65;ellipse(x+18,y-4,5,9,'#cc9382');ctx.restore()}
   }ctx.restore();
