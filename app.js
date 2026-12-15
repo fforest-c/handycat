@@ -45,8 +45,8 @@ function coatImage(){
   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const r=d[i],g=d[i+1],bl=d[i+2],x=(i/4)%layer.width,y=Math.floor(i/4/layer.width);const orange=r>g*1.18&&g>bl*1.25;const cream=r>180&&g>165&&bl>135&&r-g<55;
     if(!orange&&!(coat===1&&cream))continue;
     // Keep the pink ear and nose paint, and all olive eye pigment.
-    if(y<250&&((x>370&&x<510)||(x>795&&x<890)))continue;
-    if(y>450&&y<510&&x>560&&x<640)continue;
+    if(r>g*1.05&&bl>g*.70&&r-bl>20)continue;
+    if(y<640&&(Math.hypot((x-495)/63,(y-407)/68)<1||Math.hypot((x-730)/64,(y-430)/68)<1))continue;
     let col=a;
     if(coat===2||coat===5){const patch=Math.sin(x*.007+y*.002)+Math.cos(y*.009-x*.003);col=patch>.35?b:coat===2?[235,225,201]:a;if(coat===2&&x>760&&y<530)col=[62,60,52]}
     if(coat===4){const isHead=y<640;const point=isHead&&(Math.hypot((x-630)/300,(y-420)/180)<1||y<200)||(!isHead&&x>640);col=point?b:a}
@@ -131,3 +131,4 @@ function draw(t){
   frameTime=t;requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+
