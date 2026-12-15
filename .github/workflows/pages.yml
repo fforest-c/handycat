@@ -29,7 +29,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir public
-          cp index.html style.css app.js cheese-reference.jpg cat-atlas.png public/
+          cp index.html style.css app.js cheese-reference.jpg cat-atlas.png cat-siam-atlas.png public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

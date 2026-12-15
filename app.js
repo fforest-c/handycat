@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s), canvas=$('#scene'),ctx=canvas.getContext('
 const reference=document.createElement('img');reference.src='cheese-reference.jpg';reference.alt='과슈로 그린 동그란 치즈 고양이';reference.className='reference';canvas.before(reference);canvas.hidden=true;
 const coats=[['고등어','#9b9a84','#656c5f','#ddd9c5','차분한 줄무늬 친구'],['올블랙','#363936','#262c29','#454a40','밤을 닮은 작은 친구'],['삼색이','#eee4cb','#b5723a','#f8efd9','세 가지 색의 다정함'],['치즈','#e4a044','#b96f32','#f3e4c3','따뜻한 햇살 한 조각'],['샴','#d8c9a9','#625447','#ebe1c8','크림빛의 느긋한 친구'],['카오스','#3e3a33','#b4783c','#605343','제멋대로 사랑스러운 무늬']];
 let state='intro',name='',coat=3,entered=0,count=0,last=0,hit=0,target={x:470,y:654},bubbles=[],keysVisible=true,mouseX=0,mouseY=0,clickTime=0,demoTimer=null,loadTimer=null;
-const atlas=new Image();atlas.src='cat-atlas.png';
+const atlas=new Image();atlas.src='cat-atlas.png'; const siamAtlas=new Image();siamAtlas.src='cat-siam-atlas.png';
 let paintedCoats=[],lastActivity=performance.now(),lastMouse=-Infinity,lastPointer=null,idleUntil=0,idleKind='',idleMinute=0,previousIdle='',pawPositions=[{x:350,y:643},{x:535,y:643}],frameTime=0;
 atlas.onload=()=>{paintedCoats=[]};
 function activity(t,kind='key'){lastActivity=t;idleKind='';idleUntil=0;idleMinute=0;if(kind==='mouse')lastMouse=t}
@@ -35,7 +35,7 @@ window.addEventListener('keydown',()=>{if(state==='play')activity(performance.no
 $('#toggle').onclick=()=>{keysVisible=!keysVisible;$('#toggle').textContent='키 표시 '+(keysVisible?'켜짐':'꺼짐');$('#toggle').setAttribute('aria-pressed',keysVisible);bubbles=[]};$('#demo').onclick=()=>{clearInterval(demoTimer);let n=0;demoTimer=setInterval(()=>{press('CATWORK'[n++%7]);if(n>=34)clearInterval(demoTimer)},95);$('#demo').blur()};
 function equipment(t){ctx.save();const ease=Math.min(1,Math.max(0,(t-entered)/650));ctx.translate(0,state==='play'?(1-ease)*240:0);paint('M180 603 Q440 587 667 607 L705 768 Q450 787 158 765 Z','#41473b');paint('M184 601 Q440 588 665 605 L689 745 Q442 760 174 743 Z','#565c4c');rows.forEach((r,i)=>[...r].forEach((k,j)=>{let p=keyPositions[k];round(p.x-18,p.y-17,36,27,6,t-hit<150&&target.x===p.x?'#d3a15f':'#f1e9d5');ctx.fillStyle='#99987f';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(k,p.x,p.y+1)}));round(266,734,262,22,5,'#e8dfc9');ellipse(761+mouseX,690+mouseY,40,58,'#d6cbb2');ellipse(758+mouseX,683+mouseY,37,53,t-clickTime<160?'#c7b28f':'#f0e6d0');round(754+mouseX,646+mouseY,7,18,3,'#ad8959');ctx.restore()}
 // Painted sprite parts preserve the approved gouache texture. Two shoulders own two forepaws.
-function coatImage(){
+function coatImage(){ if(coat===4)return siamAtlas.complete&&siamAtlas.naturalWidth?siamAtlas:null;
   if(!atlas.complete||!atlas.naturalWidth)return null;
   if(coat===3)return atlas;
   if(paintedCoats[coat])return paintedCoats[coat];
@@ -59,7 +59,7 @@ function texturedShape(path,color,source,cream=false){
   paint(path,color);if(!source)return;ctx.save();ctx.clip(new Path2D(path));
   ctx.globalAlpha=.85;
   // Sample the actual torso brushwork rather than laying uniform noise over a flat fill.
-  ctx.drawImage(source,cream?240:65,cream?735:800,cream?160:100,cream?180:180,250,390,520,340);ctx.restore();
+  ctx.drawImage(source,cream?(coat===4?870:240):65,cream?(coat===4?850:735):800,cream?(coat===4?100:160):100,180,250,390,520,340);ctx.restore();
 }
 function poseTransform(t,m){
   const p=m.leap,fly=p<1,eased=1-Math.pow(1-p,2);
@@ -75,7 +75,7 @@ function paintedHead(t,m,img){
   ctx.drawImage(img,230,0,790,640,205,55,480,389);
   if(m.steam){ctx.save();ctx.globalAlpha=.23;ellipse(319,345,35,19,'#d17663');ellipse(570,353,35,19,'#d17663');ctx.globalAlpha=.10;ellipse(316,347,43,24,'#dc917b');ellipse(573,355,43,24,'#dc917b');ctx.restore()}
   const blink=m.sleeping||m.idle==='groom'||t%5300<130;
-  if(blink){for(const [x,y]of [[365,307],[507,320]]){ctx.save();ctx.beginPath();ctx.ellipse(x,y,35,43,0,0,Math.PI*2);ctx.clip();ctx.drawImage(img,545,250,90,90,x-36,y-45,72,90);ctx.restore();ctx.strokeStyle=coat===1?'#aaa78a':'#8e704c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-16,y+10);ctx.quadraticCurveTo(x,y+21,x+16,y+10);ctx.stroke()}}
+  if(blink){for(const [x,y]of [[365,307],[507,320]]){ctx.save();ctx.beginPath();ctx.ellipse(x,y,35,43,0,0,Math.PI*2);ctx.clip();ctx.drawImage(img,coat===4?580:545,coat===4?355:250,coat===4?45:90,coat===4?45:90,x-36,y-45,72,90);ctx.restore();ctx.strokeStyle=coat===1?'#aaa78a':'#8e704c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-16,y+10);ctx.quadraticCurveTo(x,y+21,x+16,y+10);ctx.stroke()}}
   ctx.restore();
 }
 function catBase(t,m,img){
@@ -103,7 +103,7 @@ function frontPaws(t,m,img){
     const path=`M${sx-20} ${sy} C${sx-37} ${sy+38} ${x-35} ${y-57} ${x-31} ${y-13} Q${x-34} ${y+25} ${x} ${y+27} Q${x+34} ${y+26} ${x+31} ${y-12} C${x+28} ${y-63} ${sx+32} ${sy+42} ${sx+22} ${sy+1} Z`;
     texturedShape(path,coats[coat][1],img);
     const toe=`M${x-29} ${y-5} Q${x-33} ${y+23} ${x} ${y+27} Q${x+34} ${y+23} ${x+29} ${y-5} Q${x+11} ${y-23} ${x-10} ${y-18} Q${x-22} ${y-15} ${x-29} ${y-5}Z`;
-    texturedShape(toe,coats[coat][3],img,true);
+    texturedShape(toe,coats[coat][coat===4?2:3],img,true);
     ctx.strokeStyle=coat===1?'#666d60':'#bdad8e';ctx.globalAlpha=.6;ctx.lineWidth=2;for(const dx of [-8,6]){ctx.beginPath();ctx.moveTo(x+dx,y+11);ctx.quadraticCurveTo(x+dx+3,y+19,x+dx,y+24);ctx.stroke()}ctx.globalAlpha=1;
     if(m.idle==='groom'&&side===0){ctx.save();ctx.globalAlpha=.65;ellipse(x+18,y-4,5,9,'#cc9382');ctx.restore()}
   }ctx.restore();
@@ -131,4 +131,3 @@ function draw(t){
   frameTime=t;requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-
